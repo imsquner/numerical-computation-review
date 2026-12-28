@@ -7,19 +7,20 @@ n=length(b);
 if nargin<5, Nmax=500; end
 if nargin<4, ep=1e-5; end
 if nargin<3, x0=zeros(n,1); end
-x=x0(:); k=0;
+if ep<=0, error('jacobi: ep 必须为正数'); end
+x=x0(:); k=0; converged=false;
 D=diag(diag(A));
 L=-tril(A,-1); U=-triu(A,1);
 B=D\(L+U); g=D\b;
 while k<Nmax
     x1=B*x+g;
     k=k+1;
-    if norm(x1-x,inf)<ep
-        x=x1; break;
+    if norm(x1-x,inf)<=ep
+        x=x1; converged=true; break;
     end
     x=x1;
 end
-if k>=Nmax
+if ~converged
     warning('jacobi: 达到最大迭代次数，可能未收敛');
 end
 end

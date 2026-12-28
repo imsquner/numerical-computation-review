@@ -5,16 +5,17 @@ function [x,k]=newton(f,df,x0,ep,Nmax)
 % 输出：x - 近似根，k - 实际迭代次数
 if nargin<5, Nmax=500; end
 if nargin<4, ep=1e-5; end
-x=x0; k=0;
+if ep<=0, error('newton: ep 必须为正数'); end
+x=x0; k=0; converged=false;
 while k<Nmax
     x1=x-f(x)/df(x);
     k=k+1;
-    if abs(x1-x)<ep
-        x=x1; break;
+    if abs(x1-x)<=ep
+        x=x1; converged=true; break;
     end
     x=x1;
 end
-if k>=Nmax
+if ~converged
     warning('newton: 达到最大迭代次数，可能未收敛');
 end
 end

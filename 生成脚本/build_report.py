@@ -369,7 +369,7 @@ def add_labeled_paragraph(
     return p
 
 
-def add_code_block(doc, lines):
+def add_code_block(doc, lines, keep_with_next: bool = False):
     if isinstance(lines, str):
         lines = lines.splitlines()
     lines = [line.rstrip("\r\n") for line in lines]
@@ -385,6 +385,7 @@ def add_code_block(doc, lines):
         pf.space_after = Pt(6) if idx == len(lines) - 1 else Pt(0)
         pf.line_spacing = 1.0
         pf.keep_together = True
+        pf.keep_with_next = keep_with_next
         pf.widow_control = False
         add_paragraph_left_border(p)
         set_paragraph_shading(p, CODE_BG)
@@ -801,6 +802,7 @@ def add_experiment(doc, exp, idx):
         set_run_fonts(r, "Times New Roman", "黑体", 12, True, BLACK)
 
         problem = ex["problem"]
+        keep_group = bool(ex.get("keep_group", False))
         add_labeled_paragraph(
             doc,
             "题目：",
@@ -810,7 +812,9 @@ def add_experiment(doc, exp, idx):
             keep_with_next=True,
         )
         for extra in problem[1:]:
-            add_body_paragraph(doc, extra)
+            p = add_body_paragraph(doc, extra)
+            if keep_group:
+                p.paragraph_format.keep_with_next = True
 
         add_labeled_paragraph(
             doc,
@@ -820,7 +824,7 @@ def add_experiment(doc, exp, idx):
             space_after=1,
             keep_with_next=True,
         )
-        add_code_block(doc, ex["commands"])
+        add_code_block(doc, ex["commands"], keep_with_next=keep_group)
 
         answer = ex["answer"]
         first_kind, first_text = answer[0]

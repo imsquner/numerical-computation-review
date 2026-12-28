@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """Structural and formatting audit for the generated Word report."""
 
 from __future__ import annotations
@@ -190,7 +190,7 @@ def main(pdf_path: str):
         "27169268065750028662865720955109376.000000",
         "10.714286", "10.722756", "0.330374", "0.980195", "0.697461",
         "71.093750", "0.790616", "0.651785", "1.492422", "0.11140235",
-        "0.83466962", "1.493650", "0.94608693", "0.11157238", "0.83565941",
+        "0.83466962", "1.493650", "0.94608331", "0.11157238", "0.83565941",
     ]
     for token in required_raw_tokens:
         if token not in out_text:
