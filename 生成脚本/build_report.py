@@ -612,7 +612,7 @@ def configure_header(section):
     hp.paragraph_format.space_before = Pt(0)
     hp.paragraph_format.space_after = Pt(0)
     hp.paragraph_format.first_line_indent = Pt(0)
-    r = hp.add_run("武汉理工大学《数值计算A》实验报告")
+    r = hp.add_run("武汉理工大学《数值计算》实验报告")
     set_run_fonts(r, "Times New Roman", "宋体", 9, False, MID_GRAY)
     add_paragraph_bottom_border(hp, size=4, color="808080", space=3)
 
@@ -709,7 +709,7 @@ def add_cover(doc):
     spacer.paragraph_format.line_spacing = Pt(1)
 
     rows = [
-        ("课　　程：", "数值计算A"),
+        ("课　　程：", "数值计算"),
         ("学　　院：", "人工智能学院"),
         ("专　　业：", "自动化"),
         ("班　　级：", "自动化2403"),
@@ -972,7 +972,7 @@ def build():
 
     # Ensure document core properties are sensible.
     doc.core_properties.title = "数值计算实验"
-    doc.core_properties.subject = "武汉理工大学《数值计算A》大作业"
+    doc.core_properties.subject = "武汉理工大学《数值计算》大作业"
     doc.core_properties.author = "高子明"
     doc.core_properties.keywords = "数值计算; Matlab; 不动点迭代; Newton; Jacobi; Gauss-Seidel; Lagrange; 复合梯形; 复合Simpson"
     doc.core_properties.comments = ""

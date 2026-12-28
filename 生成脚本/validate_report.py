@@ -29,7 +29,7 @@ def main(pdf_path: str):
 
     # Formal black-and-white layout: two sections, logo on cover, empty header
     # on cover/TOC, centered header on body pages, and centered page numbers.
-    formal_header = "武汉理工大学《数值计算A》实验报告"
+    formal_header = "武汉理工大学《数值计算》实验报告"
     if len(doc.sections) != 2:
         errors.append(f"Section count {len(doc.sections)} != 2")
     if len(doc.inline_shapes) < 1:
@@ -167,7 +167,7 @@ def main(pdf_path: str):
     cover_blob = page_texts[0]
     for needle in [
         "数值计算实验",
-        "数值计算A",
+        "数值计算",
         "人工智能学院",
         "自动化2403",
         "高子明",
