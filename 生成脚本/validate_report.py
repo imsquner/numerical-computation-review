@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """Structural and formatting audit for the generated Word report."""
 
 from __future__ import annotations
@@ -26,6 +26,25 @@ def main(pdf_path: str):
     doc = Document(DOCX)
     paragraphs = doc.paragraphs
     errors = []
+
+    # Sample-style document furniture: logo, blue header, empty cover/TOC footer,
+    # and one section (with its own footer) for each experiment.
+    if len(doc.sections) != 9:
+        errors.append(f"Section count {len(doc.sections)} != 9")
+    if len(doc.inline_shapes) < 1:
+        errors.append("Cover logo image missing")
+    if "数值计算实验报告" not in doc.sections[0].header.paragraphs[0].text:
+        errors.append("Report header title missing")
+    if doc.sections[0].footer.paragraphs[0].text.strip():
+        errors.append("Cover/TOC footer should be empty")
+    for i, exp in enumerate(EXPERIMENTS, start=1):
+        label, topic = exp["title"].split("　", 1)
+        footer_text = doc.sections[i].footer.paragraphs[0].text
+        if label not in footer_text or topic not in footer_text:
+            errors.append(f"Experiment footer mismatch: {label}")
+    cover_title = [p for p in paragraphs if p.text == "数值计算实验"]
+    if not cover_title or not cover_title[0].runs or abs(cover_title[0].runs[0].font.size.pt - 24) > 0.01:
+        errors.append("Cover title size is not 24 pt")
 
     h1 = [p for p in paragraphs if p.style.name == "Heading 1"]
     h2 = [p for p in paragraphs if p.style.name == "Heading 2"]
@@ -139,11 +158,11 @@ def main(pdf_path: str):
     if "<w:updateFields" not in settings:
         errors.append("updateFields not enabled")
 
-    # PDF-side checks: 18 pages, page 1 cover, page 2 TOC, content starts page 3.
+    # PDF-side checks: 19 pages, page 1 cover, page 2 TOC, content starts page 3.
     pdf = fitz.open(pdf_path)
     page_texts = [page.get_text("text") for page in pdf]
-    if len(page_texts) != 18:
-        errors.append(f"PDF page count {len(page_texts)} != 18")
+    if len(page_texts) != 19:
+        errors.append(f"PDF page count {len(page_texts)} != 19")
     cover_blob = page_texts[0]
     for needle in [
         "数值计算实验",
@@ -157,8 +176,10 @@ def main(pdf_path: str):
     ]:
         if needle not in cover_blob:
             errors.append(f"Cover missing: {needle}")
-    if "第 1 页" in cover_blob:
-        errors.append("Cover unexpectedly has footer/page number")
+    if "数值计算实验报告" not in cover_blob:
+        errors.append("Header missing on cover")
+    if "3 / 19" not in page_texts[2]:
+        errors.append("Experiment 1 footer page count missing")
     if "目录" not in page_texts[1]:
         errors.append("TOC missing on page 2")
     if "实验一" not in page_texts[2] or "算法的数学原理" not in page_texts[2]:

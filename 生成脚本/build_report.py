@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from docx import Document
+from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_ALIGN_VERTICAL, WD_ROW_HEIGHT_RULE, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
@@ -22,6 +23,7 @@ BASE = HERE.parent
 CODE_DIR = BASE / "代码"
 OUT_FILE = BASE / "06-数值计算-自动化2403-高子明.docx"
 TOC_PAGES_FILE = HERE / "toc_pages.json"
+LOGO_FILE = HERE / "assets" / "whut_logo.jpeg"
 
 BODY_PT = 10.5
 CODE_PT = 8.5
@@ -29,6 +31,9 @@ NAVY = RGBColor(0x1F, 0x38, 0x64)
 BLACK = RGBColor(0x00, 0x00, 0x00)
 DARK_GRAY = RGBColor(0x40, 0x40, 0x40)
 MID_GRAY = RGBColor(0x59, 0x59, 0x59)
+SAMPLE_BLUE = RGBColor(0x44, 0x72, 0xC4)
+HEADER_BLUE = RGBColor(0x2F, 0x54, 0x96)
+HEADER_FONT = "微软雅黑"
 
 CODE_BG = "F5F7FA"
 CODE_BAR = "5B7DB1"
@@ -191,6 +196,37 @@ def add_paragraph_left_border(
     left.set(qn("w:space"), str(space))
     left.set(qn("w:color"), color)
     pbdr.append(left)
+
+
+def add_relative_tab(paragraph, alignment: str = "center"):
+    """Add a margin-relative tab (w:ptab), as used by the sample footer."""
+    run = paragraph.add_run()
+    ptab = OxmlElement("w:ptab")
+    ptab.set(qn("w:relativeTo"), "margin")
+    ptab.set(qn("w:alignment"), alignment)
+    ptab.set(qn("w:leader"), "none")
+    run._r.append(ptab)
+    return run
+
+
+def add_paragraph_box_border(
+    paragraph,
+    size: int = 4,
+    color: str = "BFBFBF",
+    space: int = 4,
+):
+    ppr = paragraph._p.get_or_add_pPr()
+    pbdr = ppr.find(qn("w:pBdr"))
+    if pbdr is None:
+        pbdr = OxmlElement("w:pBdr")
+        ppr.insert_element_before(pbdr, *PPR_AFTER_PBDR)
+    for edge in ("top", "left", "bottom", "right"):
+        el = OxmlElement(f"w:{edge}")
+        el.set(qn("w:val"), "single")
+        el.set(qn("w:sz"), str(size))
+        el.set(qn("w:space"), str(space))
+        el.set(qn("w:color"), color)
+        pbdr.append(el)
 
 
 def set_paragraph_shading(paragraph, fill: str):
@@ -387,7 +423,7 @@ def add_code_block(doc, lines, keep_with_next: bool = False):
         pf.keep_together = True
         pf.keep_with_next = keep_with_next
         pf.widow_control = False
-        add_paragraph_left_border(p)
+        add_paragraph_box_border(p)
         set_paragraph_shading(p, CODE_BG)
         r = p.add_run(line if line else " ")
         set_run_fonts(
@@ -395,18 +431,30 @@ def add_code_block(doc, lines, keep_with_next: bool = False):
         )
 
 
-def add_page_field(paragraph):
+def add_field(
+    paragraph,
+    instruction: str,
+    placeholder: str,
+    *,
+    size: float = 9,
+    bold: bool = False,
+    color: RGBColor = MID_GRAY,
+    ascii_font: str = "Times New Roman",
+    east_asia: str = "宋体",
+):
     run = paragraph.add_run()
-    set_run_fonts(run, "Times New Roman", "宋体", 9, False, MID_GRAY)
+    set_run_fonts(
+        run, ascii_font, east_asia, size, bold, color
+    )
     begin = OxmlElement("w:fldChar")
     begin.set(qn("w:fldCharType"), "begin")
     instr = OxmlElement("w:instrText")
     instr.set(qn("xml:space"), "preserve")
-    instr.text = " PAGE "
+    instr.text = f" {instruction} "
     separate = OxmlElement("w:fldChar")
     separate.set(qn("w:fldCharType"), "separate")
     result = OxmlElement("w:t")
-    result.text = "1"
+    result.text = str(placeholder)
     end = OxmlElement("w:fldChar")
     end.set(qn("w:fldCharType"), "end")
     run._r.append(begin)
@@ -528,26 +576,20 @@ def configure_styles(doc):
         pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
 
 
-def configure_section(section):
+def configure_page(section):
     section.page_width = Cm(21.0)
     section.page_height = Cm(29.7)
     section.top_margin = Cm(2.54)
     section.bottom_margin = Cm(2.54)
     section.left_margin = Cm(3.17)
     section.right_margin = Cm(3.17)
-    section.header_distance = Cm(1.5)
-    section.footer_distance = Cm(1.5)
-    section.different_first_page_header_footer = True
+    section.header_distance = Cm(1.25)
+    section.footer_distance = Cm(1.25)
+    section.different_first_page_header_footer = False
 
-    # Empty first-page header/footer for the cover.
-    section.first_page_header.is_linked_to_previous = False
-    section.first_page_footer.is_linked_to_previous = False
-    for p in section.first_page_header.paragraphs:
-        p.text = ""
-    for p in section.first_page_footer.paragraphs:
-        p.text = ""
 
-    # Header on pages 2 onwards.
+def configure_header(section):
+    """Blue vertical bar + report title + centered page number, like the sample."""
     header = section.header
     header.is_linked_to_previous = False
     hp = header.paragraphs[0]
@@ -556,74 +598,79 @@ def configure_section(section):
     hp.paragraph_format.space_after = Pt(0)
     hp.paragraph_format.first_line_indent = Pt(0)
     hp.paragraph_format.tab_stops.add_tab_stop(
-        Cm(TEXT_WIDTH_CM), WD_TAB_ALIGNMENT.RIGHT
+        Cm(TEXT_WIDTH_CM / 2), WD_TAB_ALIGNMENT.CENTER
     )
-    r1 = hp.add_run("武汉理工大学《数值计算A》大作业")
-    set_run_fonts(r1, "Times New Roman", "宋体", 9, False, MID_GRAY)
-    r2 = hp.add_run("\t自动化2403 · 高子明 · 1024003765")
-    set_run_fonts(r2, "Times New Roman", "宋体", 9, False, MID_GRAY)
-    add_paragraph_bottom_border(hp, size=4, color="D0D7E5", space=3)
+    add_paragraph_left_border(hp, size=12, color="4472C4", space=11)
+    r = hp.add_run("数值计算实验报告")
+    set_run_fonts(r, HEADER_FONT, HEADER_FONT, 13, False, HEADER_BLUE)
+    r = hp.add_run("\t")
+    set_run_fonts(r, HEADER_FONT, HEADER_FONT, 13, False, HEADER_BLUE)
+    add_field(
+        hp,
+        "PAGE",
+        "1",
+        size=13,
+        color=HEADER_BLUE,
+        ascii_font="Times New Roman",
+        east_asia="宋体",
+    )
 
-    # Centered page number footer.
+
+def configure_empty_footer(section):
     footer = section.footer
     footer.is_linked_to_previous = False
     fp = footer.paragraphs[0]
     fp.text = ""
-    fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     fp.paragraph_format.space_before = Pt(0)
     fp.paragraph_format.space_after = Pt(0)
     fp.paragraph_format.first_line_indent = Pt(0)
-    r = fp.add_run("第 ")
-    set_run_fonts(r, "Times New Roman", "宋体", 9, False, MID_GRAY)
-    add_page_field(fp)
-    r = fp.add_run(" 页")
-    set_run_fonts(r, "Times New Roman", "宋体", 9, False, MID_GRAY)
+
+
+def configure_experiment_footer(section, label: str, topic: str):
+    footer = section.footer
+    footer.is_linked_to_previous = False
+    fp = footer.paragraphs[0]
+    fp.text = ""
+    fp.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    fp.paragraph_format.space_before = Pt(0)
+    fp.paragraph_format.space_after = Pt(0)
+    fp.paragraph_format.first_line_indent = Pt(0)
+    fp.paragraph_format.line_spacing = 1.0
+    def add_text(text: str):
+        run = fp.add_run(text)
+        set_run_fonts(run, HEADER_FONT, HEADER_FONT, 9, False, SAMPLE_BLUE)
+
+    add_text(label)
+    add_relative_tab(fp, "center")
+    add_field(fp, "PAGE", "1", size=9, color=SAMPLE_BLUE)
+    add_text(" / ")
+    add_field(fp, "NUMPAGES", "18", size=9, color=SAMPLE_BLUE)
+    add_relative_tab(fp, "right")
+    add_text(topic)
 
 
 def add_cover(doc):
-    # Top institution line.
+    # University logo (same image as the sample report in the workspace).
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(30)
+    p.paragraph_format.space_before = Pt(90)
     p.paragraph_format.space_after = Pt(0)
     p.paragraph_format.first_line_indent = Pt(0)
-    r = p.add_run("武汉理工大学")
-    set_run_fonts(r, "Times New Roman", "黑体", 14, False, DARK_GRAY)
-    set_character_spacing(r, 80)
+    p.add_run().add_picture(str(LOGO_FILE), width=Cm(8.3))
 
-    # Main cover title: 三号 (16 pt) bold.
+    # Cover title, matching the sample: 24 pt SimHei.
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(24)
-    p.paragraph_format.space_after = Pt(6)
+    p.paragraph_format.space_before = Pt(118)
+    p.paragraph_format.space_after = Pt(0)
     p.paragraph_format.first_line_indent = Pt(0)
+    p.paragraph_format.line_spacing = 1.0
     r = p.add_run("数值计算实验")
-    set_run_fonts(r, "Times New Roman", "黑体", 16, True, BLACK)
-    set_character_spacing(r, 100)
-
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(0)
-    p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.first_line_indent = Pt(0)
-    r = p.add_run("《数值计算A》大作业报告")
-    set_run_fonts(r, "Times New Roman", "宋体", 12, False, MID_GRAY)
-
-    # Short decorative rule under the title block.
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.left_indent = Cm(5.2)
-    p.paragraph_format.right_indent = Cm(5.2)
-    p.paragraph_format.space_before = Pt(16)
-    p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.line_spacing = Pt(1)
-    add_paragraph_bottom_border(p, size=8, color=RULE_BLUE, space=0)
-    r = p.add_run(" ")
-    set_run_fonts(r, "Times New Roman", "宋体", 1, False, BLACK)
+    set_run_fonts(r, "Times New Roman", "黑体", 24, False, BLACK)
 
     # Push the information block down.
     spacer = doc.add_paragraph()
-    spacer.paragraph_format.space_before = Pt(168)
+    spacer.paragraph_format.space_before = Pt(140)
     spacer.paragraph_format.space_after = Pt(0)
     spacer.paragraph_format.line_spacing = Pt(1)
 
@@ -639,12 +686,12 @@ def add_cover(doc):
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
     clear_table_borders(table)
-    widths = [Cm(3.2), Cm(6.4)]
+    widths = [Cm(4.0), Cm(6.4)]
     for col, width in zip(table.columns, widths):
         col.width = width
     for i, (label, value) in enumerate(rows):
         row = table.rows[i]
-        row.height = Cm(1.18)
+        row.height = Cm(1.20)
         row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
         cells = row.cells
         for cell, width in zip(cells, widths):
@@ -656,7 +703,7 @@ def add_cover(doc):
         lp.paragraph_format.space_before = Pt(0)
         lp.paragraph_format.space_after = Pt(0)
         lr = lp.add_run(label)
-        set_run_fonts(lr, "Times New Roman", "宋体", 14, False, BLACK)
+        set_run_fonts(lr, "Times New Roman", "宋体", 16, False, BLACK)
 
         vp = cells[1].paragraphs[0]
         vp.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -664,7 +711,7 @@ def add_cover(doc):
         vp.paragraph_format.space_before = Pt(0)
         vp.paragraph_format.space_after = Pt(0)
         vr = vp.add_run(value)
-        set_run_fonts(vr, "Times New Roman", "宋体", 14, False, BLACK)
+        set_run_fonts(vr, "Times New Roman", "宋体", 16, False, BLACK)
         set_cell_bottom_border(cells[1], size=8, color="000000")
 
 
@@ -685,8 +732,7 @@ def add_toc(doc, toc_pages):
     p.paragraph_format.first_line_indent = Pt(0)
     p.paragraph_format.keep_with_next = True
     r = p.add_run("目录")
-    set_run_fonts(r, "Times New Roman", "黑体", 16, True, BLACK)
-    add_paragraph_bottom_border(p, size=8, color=RULE_BLUE, space=6)
+    set_run_fonts(r, "Times New Roman", "黑体", 16, True, SAMPLE_BLUE)
 
     for idx, exp in enumerate(EXPERIMENTS):
         if toc_pages:
@@ -711,16 +757,16 @@ def add_toc(doc, toc_pages):
         )
         pf.keep_with_next = True
         r = p.add_run(exp["title"])
-        set_run_fonts(r, "Times New Roman", "宋体", 12, True, BLACK)
+        set_run_fonts(r, "Times New Roman", "黑体", 12, True, SAMPLE_BLUE)
         r = p.add_run("\t")
-        set_run_fonts(r, "Times New Roman", "宋体", 12, True, BLACK)
+        set_run_fonts(r, "Times New Roman", "黑体", 12, True, SAMPLE_BLUE)
         add_pageref(
             p,
             bookmark_h1(idx),
             title_page,
             size=12,
             bold=True,
-            color=BLACK,
+            color=SAMPLE_BLUE,
         )
 
         # Level-2 entries.
@@ -737,16 +783,16 @@ def add_toc(doc, toc_pages):
                 Cm(TEXT_WIDTH_CM), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS
             )
             r = p.add_run(sec_title)
-            set_run_fonts(r, "Times New Roman", "宋体", 10.5, False, DARK_GRAY)
+            set_run_fonts(r, "Times New Roman", "宋体", 10.5, False, SAMPLE_BLUE)
             r = p.add_run("\t")
-            set_run_fonts(r, "Times New Roman", "宋体", 10.5, False, DARK_GRAY)
+            set_run_fonts(r, "Times New Roman", "宋体", 10.5, False, SAMPLE_BLUE)
             add_pageref(
                 p,
                 bookmark_h2(idx, sec_idx),
                 page,
                 size=10.5,
                 bold=False,
-                color=DARK_GRAY,
+                color=SAMPLE_BLUE,
             )
 
 
@@ -757,18 +803,15 @@ def add_toc(doc, toc_pages):
 
 def add_experiment(doc, exp, idx):
     h1 = doc.add_paragraph(style="Heading 1")
-    h1.paragraph_format.page_break_before = True
     h1.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = h1.add_run(exp["title"])
     set_run_fonts(r, "Times New Roman", "黑体", 16, True, BLACK)
-    add_paragraph_bottom_border(h1, size=10, color=RULE_BLUE, space=8)
     add_bookmark(h1, bookmark_h1(idx), 1000 + idx * 10)
 
     # 1. Mathematical principle.
     h2 = doc.add_paragraph(style="Heading 2")
     r = h2.add_run(SECTION_TITLES[0])
     set_run_fonts(r, "Times New Roman", "黑体", 12, True, BLACK)
-    add_paragraph_bottom_border(h2, size=4, color="D0D7E5", space=3)
     add_bookmark(h2, bookmark_h2(idx, 0), 1000 + idx * 10 + 1)
     add_blocks(doc, exp["principle"])
 
@@ -776,7 +819,6 @@ def add_experiment(doc, exp, idx):
     h2 = doc.add_paragraph(style="Heading 2")
     r = h2.add_run(SECTION_TITLES[1])
     set_run_fonts(r, "Times New Roman", "黑体", 12, True, BLACK)
-    add_paragraph_bottom_border(h2, size=4, color="D0D7E5", space=3)
     add_bookmark(h2, bookmark_h2(idx, 1), 1000 + idx * 10 + 2)
     add_body_paragraph(doc, exp["intro"])
     source = (CODE_DIR / exp["file"]).read_text(encoding="utf-8-sig")
@@ -793,7 +835,6 @@ def add_experiment(doc, exp, idx):
     h2 = doc.add_paragraph(style="Heading 2")
     r = h2.add_run(SECTION_TITLES[2])
     set_run_fonts(r, "Times New Roman", "黑体", 12, True, BLACK)
-    add_paragraph_bottom_border(h2, size=4, color="D0D7E5", space=3)
     add_bookmark(h2, bookmark_h2(idx, 2), 1000 + idx * 10 + 3)
 
     for ex in exp["examples"]:
@@ -870,7 +911,9 @@ def build():
     doc = Document()
     configure_styles(doc)
     section = doc.sections[0]
-    configure_section(section)
+    configure_page(section)
+    configure_header(section)
+    configure_empty_footer(section)
 
     # Ensure document core properties are sensible.
     doc.core_properties.title = "数值计算实验"
@@ -883,6 +926,11 @@ def build():
     toc_pages = load_toc_pages()
     add_toc(doc, toc_pages)
     for idx, exp in enumerate(EXPERIMENTS):
+        section = doc.add_section(WD_SECTION.NEW_PAGE)
+        configure_page(section)
+        section.header.is_linked_to_previous = True
+        label, topic = exp["title"].split("　", 1)
+        configure_experiment_footer(section, label, topic)
         add_experiment(doc, exp, idx)
     enable_update_fields(doc)
 
