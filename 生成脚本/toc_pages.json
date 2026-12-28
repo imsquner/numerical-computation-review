@@ -10,65 +10,65 @@
   },
   {
     "experiment": "实验二　Newton-Raphson 法求解非线性方程",
-    "title": 6,
+    "title": 5,
     "sections": [
-      6,
-      6,
-      7
+      5,
+      5,
+      6
     ]
   },
   {
     "experiment": "实验三　Jacobi 迭代法求解线性方程组",
-    "title": 8,
+    "title": 7,
     "sections": [
-      8,
-      8,
-      9
+      7,
+      7,
+      8
     ]
   },
   {
     "experiment": "实验四　Gauss-Seidel 迭代法求解线性方程组",
-    "title": 10,
+    "title": 9,
     "sections": [
-      10,
-      10,
-      11
+      9,
+      9,
+      10
     ]
   },
   {
     "experiment": "实验五　Lagrange 插值",
-    "title": 12,
+    "title": 11,
     "sections": [
-      12,
-      12,
-      13
+      11,
+      11,
+      12
     ]
   },
   {
     "experiment": "实验六　Newton 插值",
-    "title": 14,
+    "title": 13,
     "sections": [
-      14,
-      14,
-      15
+      13,
+      13,
+      14
     ]
   },
   {
     "experiment": "实验七　复合梯形公式计算定积分",
-    "title": 16,
+    "title": 15,
     "sections": [
-      16,
-      16,
-      16
+      15,
+      15,
+      15
     ]
   },
   {
     "experiment": "实验八　复合 Simpson 公式计算定积分",
-    "title": 18,
+    "title": 17,
     "sections": [
-      18,
-      18,
-      19
+      17,
+      17,
+      18
     ]
   }
 ]

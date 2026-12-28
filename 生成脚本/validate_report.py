@@ -27,22 +27,25 @@ def main(pdf_path: str):
     paragraphs = doc.paragraphs
     errors = []
 
-    # Sample-style document furniture: blue header, empty cover/TOC footer,
-    # and one section (with its own footer) for each experiment.
-    if len(doc.sections) != 9:
-        errors.append(f"Section count {len(doc.sections)} != 9")
-    if "数值计算实验报告" not in doc.sections[0].header.paragraphs[0].text:
-        errors.append("Report header title missing")
-    if doc.sections[0].footer.paragraphs[0].text.strip():
-        errors.append("Cover/TOC footer should be empty")
-    for i, exp in enumerate(EXPERIMENTS, start=1):
-        label, topic = exp["title"].split("　", 1)
-        footer_text = doc.sections[i].footer.paragraphs[0].text
-        if label not in footer_text or topic not in footer_text:
-            errors.append(f"Experiment footer mismatch: {label}")
+    # Formal black-and-white layout: two sections, logo on cover, empty header
+    # on cover/TOC, centered header on body pages, and centered page numbers.
+    formal_header = "武汉理工大学《数值计算A》实验报告"
+    if len(doc.sections) != 2:
+        errors.append(f"Section count {len(doc.sections)} != 2")
+    if len(doc.inline_shapes) < 1:
+        errors.append("Cover calligraphy logo missing")
+    if doc.sections[0].header.paragraphs[0].text.strip():
+        errors.append("Header should be empty before the body")
+    if formal_header not in doc.sections[1].header.paragraphs[0].text:
+        errors.append("Formal report header missing on body section")
+    if not doc.sections[0].different_first_page_header_footer:
+        errors.append("Cover header/footer should be suppressed")
+    for idx in (0, 1):
+        if not doc.sections[idx].footer.paragraphs[0].text.strip():
+            errors.append(f"Page-number footer missing on section {idx}")
     cover_title = [p for p in paragraphs if p.text == "数值计算实验"]
-    if not cover_title or not cover_title[0].runs or abs(cover_title[0].runs[0].font.size.pt - 22) > 0.01:
-        errors.append("Cover title size is not 22 pt")
+    if not cover_title or not cover_title[0].runs or abs(cover_title[0].runs[0].font.size.pt - 42) > 0.01:
+        errors.append("Cover title size is not 42 pt")
 
     h1 = [p for p in paragraphs if p.style.name == "Heading 1"]
     h2 = [p for p in paragraphs if p.style.name == "Heading 2"]
@@ -156,33 +159,52 @@ def main(pdf_path: str):
     if "<w:updateFields" not in settings:
         errors.append("updateFields not enabled")
 
-    # PDF-side checks: 19 pages, page 1 cover, page 2 TOC, content starts page 3.
+    # PDF-side checks: 18 pages, page 1 cover, page 2 TOC, content starts page 3.
     pdf = fitz.open(pdf_path)
     page_texts = [page.get_text("text") for page in pdf]
-    if len(page_texts) != 19:
-        errors.append(f"PDF page count {len(page_texts)} != 19")
+    if len(page_texts) != 18:
+        errors.append(f"PDF page count {len(page_texts)} != 18")
     cover_blob = page_texts[0]
     for needle in [
         "数值计算实验",
+        "数值计算A",
         "人工智能学院",
         "自动化2403",
         "高子明",
         "1024003765",
         "高秉建",
-        "实验报告",
     ]:
         if needle not in cover_blob:
             errors.append(f"Cover missing: {needle}")
-    if "数值计算实验报告" in cover_blob:
-        errors.append("Header should be hidden on the clean cover")
-    if "数值计算实验报告" not in page_texts[1]:
-        errors.append("Report header missing on TOC page")
-    if "3 / 19" not in page_texts[2]:
-        errors.append("Experiment 1 footer page count missing")
+    if formal_header in cover_blob:
+        errors.append("Header should be hidden on the cover")
+    if formal_header in page_texts[1]:
+        errors.append("Header should be hidden on the TOC page")
+    if formal_header not in page_texts[2]:
+        errors.append("Formal header missing on body page 3")
+    if page_texts[1].strip().splitlines()[0].strip() != "2":
+        errors.append("TOC page number is not 2")
+    if "3" not in [line.strip() for line in page_texts[2].splitlines()[:3]]:
+        errors.append("First body page number is not 3")
     if "目录" not in page_texts[1]:
         errors.append("TOC missing on page 2")
     if "实验一" not in page_texts[2] or "算法的数学原理" not in page_texts[2]:
         errors.append("Content does not start on page 3")
+
+    # No blue text anywhere (formal black/gray/white report).
+    blue_spans = []
+    for page in pdf:
+        for block in page.get_text("dict")["blocks"]:
+            for line in block.get("lines", []):
+                for span in line.get("spans", []):
+                    color = span.get("color", 0)
+                    red = (color >> 16) & 255
+                    green = (color >> 8) & 255
+                    blue = color & 255
+                    if blue > red + 20 and blue > green + 20 and blue > 80:
+                        blue_spans.append((page.number + 1, span.get("text", ""), color))
+    if blue_spans:
+        errors.append(f"Blue text found: {blue_spans[:5]}")
 
     # Every TOC entry printed on page 2 with the resolved page number.
     toc_map = json.loads((HERE / "toc_pages.json").read_text(encoding="utf-8"))
