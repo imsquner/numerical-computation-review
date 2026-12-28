@@ -27,12 +27,10 @@ def main(pdf_path: str):
     paragraphs = doc.paragraphs
     errors = []
 
-    # Sample-style document furniture: logo, blue header, empty cover/TOC footer,
+    # Sample-style document furniture: blue header, empty cover/TOC footer,
     # and one section (with its own footer) for each experiment.
     if len(doc.sections) != 9:
         errors.append(f"Section count {len(doc.sections)} != 9")
-    if len(doc.inline_shapes) < 1:
-        errors.append("Cover logo image missing")
     if "数值计算实验报告" not in doc.sections[0].header.paragraphs[0].text:
         errors.append("Report header title missing")
     if doc.sections[0].footer.paragraphs[0].text.strip():
@@ -43,8 +41,8 @@ def main(pdf_path: str):
         if label not in footer_text or topic not in footer_text:
             errors.append(f"Experiment footer mismatch: {label}")
     cover_title = [p for p in paragraphs if p.text == "数值计算实验"]
-    if not cover_title or not cover_title[0].runs or abs(cover_title[0].runs[0].font.size.pt - 24) > 0.01:
-        errors.append("Cover title size is not 24 pt")
+    if not cover_title or not cover_title[0].runs or abs(cover_title[0].runs[0].font.size.pt - 22) > 0.01:
+        errors.append("Cover title size is not 22 pt")
 
     h1 = [p for p in paragraphs if p.style.name == "Heading 1"]
     h2 = [p for p in paragraphs if p.style.name == "Heading 2"]
@@ -171,13 +169,14 @@ def main(pdf_path: str):
         "高子明",
         "1024003765",
         "高秉建",
-        "课 序 号：",
-        "06",
+        "实验报告",
     ]:
         if needle not in cover_blob:
             errors.append(f"Cover missing: {needle}")
-    if "数值计算实验报告" not in cover_blob:
-        errors.append("Header missing on cover")
+    if "数值计算实验报告" in cover_blob:
+        errors.append("Header should be hidden on the clean cover")
+    if "数值计算实验报告" not in page_texts[1]:
+        errors.append("Report header missing on TOC page")
     if "3 / 19" not in page_texts[2]:
         errors.append("Experiment 1 footer page count missing")
     if "目录" not in page_texts[1]:

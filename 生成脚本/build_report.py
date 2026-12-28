@@ -23,7 +23,6 @@ BASE = HERE.parent
 CODE_DIR = BASE / "代码"
 OUT_FILE = BASE / "06-数值计算-自动化2403-高子明.docx"
 TOC_PAGES_FILE = HERE / "toc_pages.json"
-LOGO_FILE = HERE / "assets" / "whut_logo.jpeg"
 
 BODY_PT = 10.5
 CODE_PT = 8.5
@@ -626,6 +625,17 @@ def configure_empty_footer(section):
     fp.paragraph_format.first_line_indent = Pt(0)
 
 
+def configure_empty_first_page(section):
+    """Hide the blue header/footer on the cover; TOC and later pages keep them."""
+    section.different_first_page_header_footer = True
+    section.first_page_header.is_linked_to_previous = False
+    section.first_page_footer.is_linked_to_previous = False
+    for p in section.first_page_header.paragraphs:
+        p.text = ""
+    for p in section.first_page_footer.paragraphs:
+        p.text = ""
+
+
 def configure_experiment_footer(section, label: str, topic: str):
     footer = section.footer
     footer.is_linked_to_previous = False
@@ -650,48 +660,48 @@ def configure_experiment_footer(section, label: str, topic: str):
 
 
 def add_cover(doc):
-    # University logo (same image as the sample report in the workspace).
+    # Clean academic cover, following the workspace report
+    # "数值计算实验总报告.pdf": title, subtitle and five plain fields.
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(120)
+    p.paragraph_format.space_after = Pt(0)
+    p.paragraph_format.first_line_indent = Pt(0)
+    p.paragraph_format.line_spacing = 1.0
+    r = p.add_run("数值计算实验")
+    set_run_fonts(r, "Times New Roman", "宋体", 22, False, BLACK)
+
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(90)
     p.paragraph_format.space_after = Pt(0)
     p.paragraph_format.first_line_indent = Pt(0)
-    p.add_run().add_picture(str(LOGO_FILE), width=Cm(8.3))
-
-    # Cover title, matching the sample: 24 pt SimHei.
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(118)
-    p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.first_line_indent = Pt(0)
     p.paragraph_format.line_spacing = 1.0
-    r = p.add_run("数值计算实验")
-    set_run_fonts(r, "Times New Roman", "黑体", 24, False, BLACK)
+    r = p.add_run("实验报告")
+    set_run_fonts(r, "Times New Roman", "宋体", 16, False, BLACK)
 
-    # Push the information block down.
     spacer = doc.add_paragraph()
-    spacer.paragraph_format.space_before = Pt(140)
+    spacer.paragraph_format.space_before = Pt(200)
     spacer.paragraph_format.space_after = Pt(0)
     spacer.paragraph_format.line_spacing = Pt(1)
 
     rows = [
-        ("学　　院：", "人工智能学院"),
-        ("班　　级：", "自动化2403"),
-        ("姓　　名：", "高子明"),
-        ("学　　号：", "1024003765"),
+        ("学院：", "人工智能学院"),
+        ("班级：", "自动化2403"),
+        ("姓名：", "高子明"),
+        ("学号：", "1024003765"),
         ("指导老师：", "高秉建"),
-        ("课 序 号：", "06"),
     ]
     table = doc.add_table(rows=len(rows), cols=2)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
     clear_table_borders(table)
-    widths = [Cm(4.0), Cm(6.4)]
+    widths = [Cm(4.5), Cm(4.5)]
     for col, width in zip(table.columns, widths):
         col.width = width
     for i, (label, value) in enumerate(rows):
         row = table.rows[i]
-        row.height = Cm(1.20)
+        row.height = Cm(1.15)
         row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
         cells = row.cells
         for cell, width in zip(cells, widths):
@@ -706,13 +716,12 @@ def add_cover(doc):
         set_run_fonts(lr, "Times New Roman", "宋体", 16, False, BLACK)
 
         vp = cells[1].paragraphs[0]
-        vp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        vp.alignment = WD_ALIGN_PARAGRAPH.LEFT
         vp.paragraph_format.first_line_indent = Pt(0)
         vp.paragraph_format.space_before = Pt(0)
         vp.paragraph_format.space_after = Pt(0)
         vr = vp.add_run(value)
         set_run_fonts(vr, "Times New Roman", "宋体", 16, False, BLACK)
-        set_cell_bottom_border(cells[1], size=8, color="000000")
 
 
 def load_toc_pages():
@@ -914,6 +923,7 @@ def build():
     configure_page(section)
     configure_header(section)
     configure_empty_footer(section)
+    configure_empty_first_page(section)
 
     # Ensure document core properties are sensible.
     doc.core_properties.title = "数值计算实验"
