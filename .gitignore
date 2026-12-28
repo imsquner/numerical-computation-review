@@ -1,0 +1,10 @@
+# Local working records and original prompt (not part of the public review repo)
+总任务总纲.md
+总流程记录.md
+问题留存.md
+有效修正记录.md
+完整prompt.md
+
+# Python cache
+__pycache__/
+*.pyc

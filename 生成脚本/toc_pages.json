@@ -1,0 +1,74 @@
+[
+  {
+    "experiment": "实验一　不动点迭代法求解非线性方程",
+    "title": 3,
+    "sections": [
+      3,
+      3,
+      4
+    ]
+  },
+  {
+    "experiment": "实验二　Newton-Raphson 法求解非线性方程",
+    "title": 5,
+    "sections": [
+      5,
+      5,
+      6
+    ]
+  },
+  {
+    "experiment": "实验三　Jacobi 迭代法求解线性方程组",
+    "title": 7,
+    "sections": [
+      7,
+      7,
+      8
+    ]
+  },
+  {
+    "experiment": "实验四　Gauss-Seidel 迭代法求解线性方程组",
+    "title": 9,
+    "sections": [
+      9,
+      9,
+      10
+    ]
+  },
+  {
+    "experiment": "实验五　Lagrange 插值",
+    "title": 11,
+    "sections": [
+      11,
+      11,
+      12
+    ]
+  },
+  {
+    "experiment": "实验六　Newton 插值",
+    "title": 13,
+    "sections": [
+      13,
+      13,
+      14
+    ]
+  },
+  {
+    "experiment": "实验七　复合梯形公式计算定积分",
+    "title": 15,
+    "sections": [
+      15,
+      15,
+      15
+    ]
+  },
+  {
+    "experiment": "实验八　复合 Simpson 公式计算定积分",
+    "title": 17,
+    "sections": [
+      17,
+      17,
+      17
+    ]
+  }
+]
